@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login System with Remember Me</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .login-container {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 400px;
+            padding: 40px;
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-weight: 600;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        input[type="text"],
+        input[type="password"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="text"]:focus,
+        input[type="password"]:focus {
+            border-color: #2575fc;
+            outline: none;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+        
+        input[type="checkbox"] {
+            margin-right: 10px;
+            width: 18px;
+            height: 18px;
+        }
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(to right, #2575fc, #6a11cb);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .welcome-message {
+            background-color: #e8f5e9;
+            border-left: 4px solid #4caf50;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 5px;
+            display: none;
+        }
+        
+        .logout-btn {
+            background: linear-gradient(to right, #f44336, #e53935);
+            margin-top: 10px;
+        }
+        
+        .demo-accounts {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f5f5f5;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        .demo-accounts h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        .demo-accounts p {
+            margin-bottom: 5px;
+            color: #666;
+        }
+        
+        .error-message {
+            color: #f44336;
+            font-size: 14px;
+            margin-top: 5px;
+            display: none;
+        }
+        
+        .storage-info {
+            margin-top: 20px;
+            padding: 10px;
+            background-color: #f0f8ff;
+            border-radius: 5px;
+            font-size: 12px;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <h1>Login to Your Account</h1>
+        
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" placeholder="Enter your username">
+                <div id="usernameError" class="error-message"></div>
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" placeholder="Enter your password">
+                <div id="passwordError" class="error-message"></div>
+            </div>
+            
+            <div class="checkbox-group">
+                <input type="checkbox" id="rememberMe">
+                <label for="rememberMe">Remember Me</label>
+            </div>
+            
+            <button type="submit">Login</button>
+        </form>
+        
+        <div id="welcomeMessage" class="welcome-message">
+            <h2>Welcome, <span id="userDisplay"></span>!</h2>
+            <p>You have successfully logged in.</p>
+            <button id="logoutBtn" class="logout-btn">Logout</button>
+        </div>
+        
+        <div class="demo-accounts">
+            <h3>Demo Accounts</h3>
+            <p><strong>User 1:</strong> john / password123</p>
+            <p><strong>User 2:</strong> jane / password456</p>
+            <p><strong>User 3:</strong> mike / password789</p>
+        </div>
+        
+        <div class="storage-info">
+            <p><strong>LocalStorage:</strong> <span id="localStorageInfo">Not set</span></p>
+            <p><strong>SessionStorage:</strong> <span id="sessionStorageInfo">Not set</span></p>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const loginForm = document.getElementById('loginForm');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const rememberMeCheckbox = document.getElementById('rememberMe');
+        const welcomeMessage = document.getElementById('welcomeMessage');
+        const userDisplay = document.getElementById('userDisplay');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const usernameError = document.getElementById('usernameError');
+        const passwordError = document.getElementById('passwordError');
+        const localStorageInfo = document.getElementById('localStorageInfo');
+        const sessionStorageInfo = document.getElementById('sessionStorageInfo');
+
+        // Demo user accounts
+        const demoAccounts = {
+            'john': 'password123',
+            'jane': 'password456',
+            'mike': 'password789'
+        };
+
+        // Check if user is already logged in on page load
+        window.addEventListener('DOMContentLoaded', function() {
+            checkExistingLogin();
+            updateStorageInfo();
+        });
+
+        // Login form submission
+        loginForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Reset error messages
+            usernameError.style.display = 'none';
+            passwordError.style.display = 'none';
+            
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value;
+            const rememberMe = rememberMeCheckbox.checked;
+            
+            // Validate inputs
+            if (!username) {
+                usernameError.textContent = 'Username is required';
+                usernameError.style.display = 'block';
+                return;
+            }
+            
+            if (!password) {
+                passwordError.textContent = 'Password is required';
+                passwordError.style.display = 'block';
+                return;
+            }
+            
+            // Check credentials against demo accounts
+            if (demoAccounts[username] && demoAccounts[username] === password) {
+                // Successful login
+                handleSuccessfulLogin(username, rememberMe);
+            } else {
+                // Failed login
+                passwordError.textContent = 'Invalid username or password';
+                passwordError.style.display = 'block';
+            }
+        });
+
+        // Logout button click
+        logoutBtn.addEventListener('click', function() {
+            handleLogout();
+        });
+
+        // Function to handle successful login
+        function handleSuccessfulLogin(username, rememberMe) {
+            if (rememberMe) {
+                // Save to localStorage for persistent login
+                localStorage.setItem('rememberedUser', username);
+                // Clear sessionStorage to avoid conflicts
+                sessionStorage.removeItem('sessionUser');
+            } else {
+                // Save to sessionStorage for session-only login
+                sessionStorage.setItem('sessionUser', username);
+                // Clear localStorage to avoid conflicts
+                localStorage.removeItem('rememberedUser');
+            }
+            
+            // Show welcome message
+            userDisplay.textContent = username;
+            welcomeMessage.style.display = 'block';
+            loginForm.style.display = 'none';
+            
+            // Update storage info display
+            updateStorageInfo();
+        }
+
+        // Function to handle logout
+        function handleLogout() {
+            // Clear storage
+            localStorage.removeItem('rememberedUser');
+            sessionStorage.removeItem('sessionUser');
+            
+            // Reset form
+            loginForm.reset();
+            
+            // Show login form and hide welcome message
+            loginForm.style.display = 'block';
+            welcomeMessage.style.display = 'none';
+            
+            // Update storage info display
+            updateStorageInfo();
+        }
+
+        // Function to check if user is already logged in
+        function checkExistingLogin() {
+            const rememberedUser = localStorage.getItem('rememberedUser');
+            const sessionUser = sessionStorage.getItem('sessionUser');
+            
+            if (rememberedUser) {
+                // User has "Remember Me" enabled
+                userDisplay.textContent = rememberedUser;
+                welcomeMessage.style.display = 'block';
+                loginForm.style.display = 'none';
+                rememberMeCheckbox.checked = true;
+            } else if (sessionUser) {
+                // User is logged in for this session only
+                userDisplay.textContent = sessionUser;
+                welcomeMessage.style.display = 'block';
+                loginForm.style.display = 'none';
+                rememberMeCheckbox.checked = false;
+            } else {
+                // User is not logged in
+                loginForm.style.display = 'block';
+                welcomeMessage.style.display = 'none';
+            }
+        }
+
+        // Function to update storage information display
+        function updateStorageInfo() {
+            const rememberedUser = localStorage.getItem('rememberedUser');
+            const sessionUser = sessionStorage.getItem('sessionUser');
+            
+            localStorageInfo.textContent = rememberedUser ? `Username: ${rememberedUser}` : 'Not set';
+            sessionStorageInfo.textContent = sessionUser ? `Username: ${sessionUser}` : 'Not set';
+        }
+
+        // Clear sessionStorage when the tab is closed
+        window.addEventListener('beforeunload', function() {
+            // Note: This will clear sessionStorage when the tab is closed
+            // However, modern browsers handle sessionStorage automatically
+            // This is just to demonstrate the concept
+        });
+    </script>
+</body>
+</html>
